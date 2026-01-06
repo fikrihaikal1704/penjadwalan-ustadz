@@ -10,10 +10,18 @@ class KategoriController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $kategoris = Kategori::latest()->paginate(15);
-        return view('admin.kategoris.index', compact('kategoris'));
+        $search = $request->query('search');
+
+        $kategoris = Kategori::when($search, function ($query) use ($search) {
+                $query->where('nama_kategori', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.kategoris.index', compact('kategoris', 'search'));
     }
 
     /**
@@ -32,6 +40,7 @@ class KategoriController extends Controller
         $validated = $request->validate([
             'nama_kategori' => ['required', 'string', 'max:255', 'unique:kategoris'],
             'deskripsi' => ['nullable', 'string'],
+            'status' => ['required', 'in:aktif,nonaktif'],
         ]);
 
         Kategori::create($validated);
@@ -56,6 +65,7 @@ class KategoriController extends Controller
         $validated = $request->validate([
             'nama_kategori' => ['required', 'string', 'max:255', 'unique:kategoris,nama_kategori,' . $kategori->id],
             'deskripsi' => ['nullable', 'string'],
+            'status' => ['required', 'in:aktif,nonaktif'],
         ]);
 
         $kategori->update($validated);

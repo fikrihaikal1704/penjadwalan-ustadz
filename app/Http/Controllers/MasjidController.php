@@ -6,13 +6,176 @@ use App\Models\Masjid;
 use App\Models\Ustadz;
 use App\Models\Jadwal;
 use App\Models\Kategori;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class MasjidController extends Controller
 {
+    /**
+     * Display a listing of all masjids (admin only)
+     */
+    public function index(Request $request)
+    {
+        $search = $request->query('search');
+
+        $masjids = Masjid::with('user')
+            ->when($search, function ($query) use ($search) {
+                $query->where('nama_masjid', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.masjids.index', compact('masjids', 'search'));
+    }
+
+    /**
+     * Show the form for creating a new masjid (admin only)
+     */
+    public function create()
+    {
+        return view('admin.masjids.create');
+    }
+
+    /**
+     * Store a newly created masjid (admin only)
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_masjid' => ['required', 'string', 'max:255'],
+            'alamat' => ['required', 'string', 'max:500'],
+            'kota' => ['required', 'string', 'max:255'],
+            'provinsi' => ['required', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:20'],
+            'deskripsi' => ['nullable', 'string', 'max:1000'],
+            'foto' => ['nullable', 'image', 'max:2048'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($request, $validated) {
+            $masjidData = $validated;
+            unset($masjidData['email'], $masjidData['password'], $masjidData['password_confirmation']);
+
+            if ($request->hasFile('foto')) {
+                $masjidData['foto'] = $request->file('foto')->store('masjids', 'public');
+            }
+
+            $user = User::create([
+                'name' => $validated['nama_masjid'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'masjid',
+                'is_verified' => true,
+            ]);
+
+            $masjidData['user_id'] = $user->id;
+            Masjid::create($masjidData);
+        });
+
+        return redirect()->route('admin.masjids.index')
+            ->with('success', 'Masjid berhasil ditambahkan.');
+    }
+
+    /**
+     * Show the form for editing the specified masjid (admin only)
+     */
+    public function edit(Masjid $masjid)
+    {
+        return view('admin.masjids.edit', compact('masjid'));
+    }
+
+    /**
+     * Update the specified masjid (admin only)
+     */
+    public function update(Request $request, Masjid $masjid)
+    {
+        $validated = $request->validate([
+            'nama_masjid' => ['required', 'string', 'max:255'],
+            'alamat' => ['required', 'string', 'max:500'],
+            'kota' => ['required', 'string', 'max:255'],
+            'provinsi' => ['required', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:20'],
+            'deskripsi' => ['nullable', 'string', 'max:1000'],
+            'foto' => ['nullable', 'image', 'max:2048'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . optional($masjid->user)->id],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($request, $validated, $masjid) {
+            $masjidData = $validated;
+            unset($masjidData['email'], $masjidData['password'], $masjidData['password_confirmation']);
+
+            if ($request->hasFile('foto')) {
+                if ($masjid->foto) {
+                    Storage::disk('public')->delete($masjid->foto);
+                }
+                $masjidData['foto'] = $request->file('foto')->store('masjids', 'public');
+            }
+
+            $masjid->update($masjidData);
+
+            $user = $masjid->user;
+
+            if (!$user) {
+                $user = User::create([
+                    'name' => $validated['nama_masjid'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password'] ?? Str::random(12)),
+                    'role' => 'masjid',
+                    'is_verified' => true,
+                ]);
+                $masjid->update(['user_id' => $user->id]);
+            } else {
+                $userData = [
+                    'name' => $validated['nama_masjid'],
+                    'email' => $validated['email'],
+                    'role' => 'masjid',
+                    'is_verified' => true,
+                ];
+
+                if (!empty($validated['password'])) {
+                    $userData['password'] = Hash::make($validated['password']);
+                }
+
+                $user->update($userData);
+            }
+        });
+
+        return redirect()->route('admin.masjids.index')
+            ->with('success', 'Masjid berhasil diperbarui.');
+    }
+
+    /**
+     * Delete the specified masjid (admin only)
+     */
+    public function destroy(Masjid $masjid)
+    {
+        if ($masjid->foto) {
+            Storage::disk('public')->delete($masjid->foto);
+        }
+
+        // Hapus user terkait
+        if ($masjid->user) {
+            $masjid->user->forceDelete();
+        }
+
+        $masjid->delete();
+
+        return back()->with('success', 'Masjid berhasil dihapus.');
+    }
+
     /**
      * Show masjid dashboard
      */

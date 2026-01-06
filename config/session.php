@@ -18,7 +18,7 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    'driver' => env('SESSION_DRIVER', 'cookie'),
 
     /*
     |--------------------------------------------------------------------------
@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 240), // 4 jam (240 menit)
+    'lifetime' => (int) env('SESSION_LIFETIME', 10080), // 7 hari (10080 menit)
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

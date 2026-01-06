@@ -5,13 +5,170 @@ namespace App\Http\Controllers;
 use App\Models\Ustadz;
 use App\Models\Jadwal;
 use App\Models\Ketersediaan;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class UstadzController extends Controller
 {
+    /**
+     * Display a listing of all ustadzs (admin only)
+     */
+    public function index(Request $request)
+    {
+        $search = $request->query('search');
+
+        $ustadzs = Ustadz::with('user')
+            ->when($search, function ($query) use ($search) {
+                $query->where('nama_lengkap', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.ustadzs.index', compact('ustadzs', 'search'));
+    }
+
+    /**
+     * Show the form for creating a new ustadz (admin only)
+     */
+    public function create()
+    {
+        return view('admin.ustadzs.create');
+    }
+
+    /**
+     * Store a newly created ustadz (admin only)
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'pendidikan' => ['nullable', 'string', 'max:500'],
+            'spesialisasi_materi' => ['nullable', 'string', 'max:500'],
+            'telepon' => ['nullable', 'string', 'max:20'],
+            'foto' => ['nullable', 'image', 'max:2048'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($validated, $request) {
+            $ustadzData = $validated;
+            unset($ustadzData['email'], $ustadzData['password'], $ustadzData['password_confirmation']);
+
+            if ($request->hasFile('foto')) {
+                $ustadzData['foto'] = $request->file('foto')->store('ustadzs', 'public');
+            }
+
+            $user = User::create([
+                'name' => $validated['nama_lengkap'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'ustadz',
+                'is_verified' => true,
+            ]);
+
+            $ustadzData['user_id'] = $user->id;
+            Ustadz::create($ustadzData);
+        });
+
+        return redirect()->route('admin.ustadzs.index')
+            ->with('success', 'Ustadz berhasil ditambahkan.');
+    }
+
+    /**
+     * Show the form for editing the specified ustadz (admin only)
+     */
+    public function edit(Ustadz $ustadz)
+    {
+        return view('admin.ustadzs.edit', compact('ustadz'));
+    }
+
+    /**
+     * Update the specified ustadz (admin only)
+     */
+    public function update(Request $request, Ustadz $ustadz)
+    {
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'pendidikan' => ['nullable', 'string', 'max:500'],
+            'spesialisasi_materi' => ['nullable', 'string', 'max:500'],
+            'telepon' => ['nullable', 'string', 'max:20'],
+            'foto' => ['nullable', 'image', 'max:2048'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . optional($ustadz->user)->id],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($validated, $request, $ustadz) {
+            $ustadzData = $validated;
+            unset($ustadzData['email'], $ustadzData['password'], $ustadzData['password_confirmation']);
+
+            if ($request->hasFile('foto')) {
+                if ($ustadz->foto) {
+                    Storage::disk('public')->delete($ustadz->foto);
+                }
+                $ustadzData['foto'] = $request->file('foto')->store('ustadzs', 'public');
+            }
+
+            $ustadz->update($ustadzData);
+
+            $user = $ustadz->user;
+
+            if (!$user) {
+                $user = User::create([
+                    'name' => $validated['nama_lengkap'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password'] ?? Str::random(12)),
+                    'role' => 'ustadz',
+                    'is_verified' => true,
+                ]);
+                $ustadz->update(['user_id' => $user->id]);
+            } else {
+                $userData = [
+                    'name' => $validated['nama_lengkap'],
+                    'email' => $validated['email'],
+                    'role' => 'ustadz',
+                    'is_verified' => true,
+                ];
+
+                if (!empty($validated['password'])) {
+                    $userData['password'] = Hash::make($validated['password']);
+                }
+
+                $user->update($userData);
+            }
+        });
+
+        return redirect()->route('admin.ustadzs.index')
+            ->with('success', 'Ustadz berhasil diperbarui.');
+    }
+
+    /**
+     * Delete the specified ustadz (admin only)
+     */
+    public function destroy(Ustadz $ustadz)
+    {
+        if ($ustadz->foto) {
+            Storage::disk('public')->delete($ustadz->foto);
+        }
+
+        // Hapus user terkait
+        if ($ustadz->user) {
+            $ustadz->user->forceDelete();
+        }
+
+        $ustadz->delete();
+
+        return back()->with('success', 'Ustadz berhasil dihapus.');
+    }
+
     /**
      * Show ustadz dashboard
      */

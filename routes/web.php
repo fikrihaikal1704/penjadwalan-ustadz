@@ -56,8 +56,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/jadwals', [AdminController::class, 'jadwals'])->name('jadwals');
     Route::get('/profiles', [AdminController::class, 'profiles'])->name('profiles');
 
-    // Kategori management
+    // Master data management
     Route::resource('kategoris', KategoriController::class);
+    Route::resource('masjids', MasjidController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+    Route::resource('ustadzs', UstadzController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 });
 
 // Masjid routes

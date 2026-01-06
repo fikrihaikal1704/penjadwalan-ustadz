@@ -150,7 +150,8 @@
     </div>
 
     <!-- Quick Links -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Row 1: Pengguna & Jadwal -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <a href="{{ route('admin.users') }}" class="card-3d p-6 hover:scale-105 transition-transform text-center group">
             <div class="w-16 h-16 bg-gradient-to-br from-teal-400 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform">
                 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -170,7 +171,34 @@
             <h3 class="font-semibold text-gray-900 mb-2">Semua Jadwal</h3>
             <p class="text-sm text-gray-500">Lihat semua jadwal →</p>
         </a>
+    </div>
 
+    <!-- Row 2: Masjid & Ustadz -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <a href="{{ route('admin.masjids.index') }}" class="card-3d p-6 hover:scale-105 transition-transform text-center group">
+            <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+            </div>
+            <h3 class="font-semibold text-gray-900 mb-2">Kelola Masjid</h3>
+            <p class="text-sm text-gray-500">CRUD Masjid →</p>
+        </a>
+
+        <a href="{{ route('admin.ustadzs.index') }}" class="card-3d p-6 hover:scale-105 transition-transform text-center group">
+            <div class="w-16 h-16 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v7m5-10.5v4.25a2 2 0 01-1.106 1.789l-3.788 1.894a2 2 0 01-1.212 0l-3.788-1.894A2 2 0 016 14.75V10.5"/>
+                </svg>
+            </div>
+            <h3 class="font-semibold text-gray-900 mb-2">Kelola Ustadz</h3>
+            <p class="text-sm text-gray-500">CRUD Ustadz →</p>
+        </a>
+    </div>
+
+    <!-- Row 3: Kategori (Full Width) -->
+    <div class="grid grid-cols-1 gap-4">
         <a href="{{ route('admin.kategoris.index') }}" class="card-3d p-6 hover:scale-105 transition-transform text-center group">
             <div class="w-16 h-16 bg-gradient-to-br from-cyan-400 to-teal-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform">
                 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

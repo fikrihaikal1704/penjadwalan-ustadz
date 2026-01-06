@@ -19,7 +19,7 @@ class JadwalController extends Controller
     public function index(Request $request)
     {
         $masjid = Auth::user()->masjid;
-        
+
         if (!$masjid) {
             return redirect()->route('masjid.profile')
                 ->with('warning', 'Silakan lengkapi profil masjid terlebih dahulu.');
@@ -86,7 +86,7 @@ class JadwalController extends Controller
     public function create()
     {
         $masjid = Auth::user()->masjid;
-        
+
         if (!$masjid) {
             return redirect()->route('masjid.profile')
                 ->with('warning', 'Silakan lengkapi profil masjid terlebih dahulu.');
@@ -98,7 +98,7 @@ class JadwalController extends Controller
             ->with('user')
             ->get();
 
-        $kategoris = Kategori::all();
+        $kategoris = Kategori::where('status', 'aktif')->get();
 
         return view('masjid.jadwals.create', compact('ustadzs', 'kategoris'));
     }
@@ -114,7 +114,7 @@ class JadwalController extends Controller
         // Validasi tambahan untuk tanggal
         $tanggalInput = Carbon::parse($validated['tanggal'])->startOfDay();
         $tanggalHariIni = Carbon::today()->startOfDay();
-        
+
         if ($tanggalInput->lt($tanggalHariIni)) {
             return back()->withErrors(['tanggal' => 'Tanggal tidak boleh di masa lalu.'])->withInput();
         }
@@ -201,7 +201,7 @@ class JadwalController extends Controller
         if ($validated['status'] == 'terjadwal') {
             $tanggalInput = Carbon::parse($validated['tanggal'])->startOfDay();
             $tanggalHariIni = Carbon::today()->startOfDay();
-            
+
             if ($tanggalInput->lt($tanggalHariIni)) {
                 return back()->withErrors(['tanggal' => 'Tanggal jadwal terjadwal tidak boleh di masa lalu.'])->withInput();
             }
@@ -269,8 +269,8 @@ class JadwalController extends Controller
             return response()->json([
                 'available' => $ketersediaan->status === 'tersedia',
                 'status' => $ketersediaan->status,
-                'message' => $ketersediaan->status === 'tersedia' 
-                    ? 'Ustadz tersedia pada tanggal ini.' 
+                'message' => $ketersediaan->status === 'tersedia'
+                    ? 'Ustadz tersedia pada tanggal ini.'
                     : 'Ustadz tidak tersedia pada tanggal ini.'
             ]);
         }
